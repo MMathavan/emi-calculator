@@ -1,0 +1,126 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EMI Calculator</title>
+  <link rel="stylesheet" href="{% static 'calculator/css/style.css' %}">
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <p class="eyebrow">Loan repayment</p>
+      <h1>EMI Calculator</h1>
+      <p class="lede">Estimate the monthly instalment on a reducing-balance loan, and the total interest over the full tenure.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="panel">
+      <form id="emi-form" class="form" method="post" action="{% url 'calculator:index' %}" novalidate>
+        {% csrf_token %}
+        <div id="form-alert" class="banner" role="alert" {% if not form.errors %}hidden{% endif %}>
+          Check the highlighted fields and try again.
+        </div>
+
+        <div class="field">
+          <label for="amount">Loan amount</label>
+          <div class="control">
+            <span class="control__affix" aria-hidden="true">₹</span>
+            {{ form.amount }}
+          </div>
+          <p class="field__hint" id="amount-hint">Between ₹1,000 and ₹100 crore.</p>
+          <p class="field__error" id="amount-error" {% if not form.amount.errors %}hidden{% endif %}>{{ form.amount.errors.0 }}</p>
+        </div>
+
+        <div class="field">
+          <label for="interest_rate">Annual interest rate</label>
+          <div class="control">
+            {{ form.interest_rate }}
+            <span class="control__suffix">% per year</span>
+          </div>
+          <p class="field__hint" id="interest_rate-hint">Nominal annual rate. 0% is allowed. Up to 50%.</p>
+          <p class="field__error" id="interest_rate-error" {% if not form.interest_rate.errors %}hidden{% endif %}>{{ form.interest_rate.errors.0 }}</p>
+        </div>
+
+        <div class="field">
+          <label for="tenure">Tenure</label>
+          <div class="tenure">
+            {{ form.tenure }}
+            {{ form.tenure_unit }}
+          </div>
+          <p class="field__hint" id="tenure-hint">Up to 40 years, or 480 months.</p>
+          <p class="field__error" id="tenure-error" {% if not form.tenure.errors %}hidden{% endif %}>{{ form.tenure.errors.0 }}</p>
+        </div>
+
+        <button class="submit" type="submit">Calculate EMI</button>
+      </form>
+
+      <section class="result" id="result" aria-live="polite">
+        <p class="result__empty" id="result-empty" {% if result %}hidden{% endif %}>
+          Enter the loan details and calculate to see the monthly EMI and total interest.
+        </p>
+
+        <div id="result-body" {% if not result %}hidden{% endif %}>
+          <p class="result__kicker">Monthly EMI</p>
+          <p class="result__emi" id="emi-value">{% if result %}{{ result.emi_display }}{% endif %}</p>
+          <p class="result__meta" id="result-meta">
+            {% if result %}{{ result.rate_display }}% per year for {{ result.months }} months{% endif %}
+          </p>
+
+          <dl class="stats">
+            <div>
+              <dt>Total interest</dt>
+              <dd id="interest-value">{% if result %}{{ result.total_interest_display }}{% endif %}</dd>
+            </div>
+            <div>
+              <dt>Total payable</dt>
+              <dd id="payable-value">{% if result %}{{ result.total_payment_display }}{% endif %}</dd>
+            </div>
+            <div>
+              <dt>Principal</dt>
+              <dd id="principal-value">{% if result %}{{ result.principal_display }}{% endif %}</dd>
+            </div>
+          </dl>
+
+          <div class="split">
+            <div
+              class="bar"
+              id="split-bar"
+              role="img"
+              aria-label="{% if result %}Principal {{ result.principal_share }} percent, interest {{ result.interest_share }} percent{% else %}Principal and interest split{% endif %}"
+            >
+              <span class="bar__principal" id="bar-principal" style="width: {% if result %}{{ result.principal_share }}{% else %}0{% endif %}%"></span>
+              <span class="bar__interest" id="bar-interest" style="width: {% if result %}{{ result.interest_share }}{% else %}0{% endif %}%"></span>
+            </div>
+            <p class="split__caption" id="split-caption">
+              {% if result %}Principal {{ result.principal_share }}% · Interest {{ result.interest_share }}%{% endif %}
+            </p>
+          </div>
+
+          <p class="result__note" id="adjustment-note" {% if not result or not result.last_instalment_display %}hidden{% endif %}>
+            {% if result and result.last_instalment_display %}The last instalment is {{ result.last_instalment_display }} so the principal is repaid exactly.{% endif %}
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <details class="notes">
+      <summary>How this is calculated</summary>
+      <div class="notes__body">
+        <p>Interest is charged each month on the outstanding principal. The annual rate you enter is divided by 12 to get the monthly rate.</p>
+        <p class="formula">EMI = P × r × (1 + r)<sup>n</sup> / ((1 + r)<sup>n</sup> − 1)</p>
+        <ul>
+          <li><strong>P</strong> is the loan amount.</li>
+          <li><strong>r</strong> is the monthly interest rate (annual rate ÷ 12 ÷ 100).</li>
+          <li><strong>n</strong> is the number of monthly instalments.</li>
+        </ul>
+        <p>At 0% the amount is divided equally across the months. The monthly EMI is rounded half-up to the nearest paisa. Total interest is the rounded EMI multiplied by the number of months, minus the principal.</p>
+      </div>
+    </details>
+  </main>
+
+  <script src="{% static 'calculator/js/calculator.js' %}"></script>
+</body>
+</html>
