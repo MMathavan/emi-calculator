@@ -42,7 +42,7 @@ The browser checks these rules before the request is sent. Django checks them ag
 Python 3.12 or newer, and Django 6.0.
 
 ```powershell
-cd "C:\Users\HP\Desktop\EMI Calculator"
+cd emi-calculator
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -51,8 +51,6 @@ python manage.py runserver
 ```
 
 Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/).
-
-Django is already available on this machine, so `python manage.py runserver` is enough if you do not want a virtual environment.
 
 ## Project layout
 
